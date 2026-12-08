@@ -224,7 +224,7 @@ function finishRound() {
   byId('announcement').textContent = `${title} ${detail}`;
   result.dataset.outcome = field.phase;
   result.hidden = false;
-  byId('result-action').focus({ preventScroll: true });
+  byId('result-action').focus();
 }
 
 function playCell(index, placeFlag) {
