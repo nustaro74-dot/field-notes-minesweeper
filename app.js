@@ -14,7 +14,9 @@ let gameSettings;
 const legacyProgressKey = 'field-notes-progress-v1';
 const activeSeriesKey = 'field-notes-active-series-v2';
 const seriesProgressKey = id => `field-notes-series-progress-v2:${id}`;
+const seriesRoundKey = id => `field-notes-series-round-v1:${id}`;
 const seriesProgress = new Map();
+const sessionRounds = new Map();
 const byId = id => document.getElementById(id);
 const labelNumber = value => String(value).padStart(2, '0');
 const artUrl = id => `url("${landscapeImage(landscapes.find(art => art.id === id))}")`;
@@ -68,9 +70,10 @@ let field;
 let cellButtons;
 let focusedIndex;
 let flagMode;
-let startedAt;
-let elapsed;
+let startedAt = null;
+let elapsed = 0;
 let clock;
+let savedRoundText = null;
 
 function saveProgress() {
   const key = seriesProgressKey(activeSeries);
@@ -81,6 +84,41 @@ function saveProgress() {
     localStorage.setItem(activeSeriesKey, JSON.stringify(activeSeries));
   } catch {
     // Progress is still available for this session if browser storage is unavailable.
+  }
+}
+
+function readRound(id) {
+  if (sessionRounds.has(id)) return sessionRounds.get(id);
+  try {
+    return localStorage.getItem(seriesRoundKey(id));
+  } catch {
+    return null;
+  }
+}
+
+function saveRound() {
+  const cells = field.snapshot();
+  const text = cells ? JSON.stringify({ stage: stageIndex, cells, elapsed: elapsedTime(), flagMode }) : null;
+  try {
+    const key = seriesRoundKey(activeSeries);
+    if (text === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, text);
+    sessionRounds.delete(activeSeries);
+  } catch {
+    sessionRounds.set(activeSeries, text);
+  }
+  savedRoundText = text;
+}
+
+function readRoundSnapshot(text) {
+  try {
+    const round = JSON.parse(text);
+    const stage = Number.isInteger(round?.stage) && round.stage <= progress.cleared ? stages[round.stage] : null;
+    if (!stage) return null;
+    const restored = Minefield.restore(stage.width, stage.height, stage.mines, round.cells);
+    return restored ? { ...round, field: restored } : null;
+  } catch {
+    return null;
   }
 }
 
@@ -109,20 +147,26 @@ function selectLandscape(id) {
   for (const choice of gallery.querySelectorAll('.landscape')) choice.setAttribute('aria-pressed', choice.dataset.landscape === id);
 }
 
-function resumeStage() {
+function nextStageToPlay() {
   return Math.min(progress.cleared, stages.length - 1);
 }
 
+function resumeSeries() {
+  savedRoundText = readRound(activeSeries);
+  const round = readRoundSnapshot(savedRoundText);
+  startStage(round?.stage ?? nextStageToPlay(), round);
+  return Boolean(round);
+}
+
 function switchSeries(art) {
-  const inProgress = field.phase === 'playing' || (field.phase === 'ready' && field.flags > 0);
-  if (inProgress && !window.confirm('プレイ中の盤面を閉じて移動しますか？')) return;
+  suspendRound();
   activeSeries = art.id;
   progress = progressForSeries(activeSeries);
   loadSeriesRewards();
   saveProgress();
   renderLandscape();
-  startStage(resumeStage());
-  byId('announcement').textContent = `「${art.name}」のステージ ${stageIndex + 1} を開始しました。`;
+  const resumed = resumeSeries();
+  byId('announcement').textContent = `「${art.name}」のステージ ${stageIndex + 1} を${resumed ? '再開' : '開始'}しました。`;
   byId('game').scrollIntoView({ block: 'start' });
   focusCell(0);
 }
@@ -145,9 +189,10 @@ function renderSidebar() {
         selectLandscape(stageLandscape(index));
         return;
       }
-      if (field.phase === 'playing' && !window.confirm('このプレイを終了して、別のステージに移動しますか？')) return;
+      if (field.snapshot() && !window.confirm('途中の盤面を破棄して、このシリーズの別のステージに移動しますか？')) return;
       selectLandscape(stageLandscape(index));
       startStage(index);
+      saveRound();
       byId('game').scrollIntoView({ block: 'start' });
       focusCell(0);
     });
@@ -198,7 +243,7 @@ function renderSidebar() {
       button.append(step);
     }
     button.addEventListener('click', () => {
-      if (isStarter && (art.id !== activeSeries || stageIndex !== resumeStage())) {
+      if (isStarter && (art.id !== activeSeries || (!field.snapshot() && stageIndex !== nextStageToPlay()))) {
         switchSeries(art);
         return;
       }
@@ -211,9 +256,33 @@ function renderSidebar() {
   byId('gallery-rewards').replaceChildren(...choices.slice(starters.length));
 }
 
+function elapsedTime() {
+  return startedAt === null ? elapsed : elapsed + performance.now() - startedAt;
+}
+
 function updateTimer() {
-  if (startedAt !== null) elapsed = Math.floor((performance.now() - startedAt) / 1000);
-  byId('timer').textContent = `${labelNumber(Math.floor(elapsed / 60))}:${labelNumber(elapsed % 60)}`;
+  const seconds = Math.floor(elapsedTime() / 1000);
+  byId('timer').textContent = `${labelNumber(Math.floor(seconds / 60))}:${labelNumber(seconds % 60)}`;
+}
+
+function startTimer() {
+  if (field?.phase !== 'playing' || startedAt !== null || document.hidden) return;
+  startedAt = performance.now();
+  clock = setInterval(updateTimer, 250);
+}
+
+function stopTimer() {
+  elapsed = elapsedTime();
+  startedAt = null;
+  clearInterval(clock);
+  updateTimer();
+}
+
+function suspendRound() {
+  if (!field) return;
+  stopTimer();
+  // Only refresh the timer if another tab has not replaced this saved board.
+  if (field.snapshot() && readRound(activeSeries) === savedRoundText) saveRound();
 }
 
 function setFlagMode(enabled) {
@@ -222,16 +291,16 @@ function setFlagMode(enabled) {
   byId('flag-mode').setAttribute('aria-pressed', enabled);
 }
 
-function startStage(index) {
+function startStage(index, round = null) {
   stageIndex = index;
   const { width, height, mines, name, difficulty } = stages[index];
-  field = new Minefield(width, height, mines);
+  field = round?.field ?? new Minefield(width, height, mines);
   clearInterval(clock);
   startedAt = null;
-  elapsed = 0;
+  elapsed = Number.isFinite(round?.elapsed) && round.elapsed >= 0 ? round.elapsed : 0;
   focusedIndex = 0;
   updateTimer();
-  setFlagMode(false);
+  setFlagMode(round?.flagMode === true);
   byId('stage-kicker').textContent = `STAGE ${labelNumber(index + 1)} / ${labelNumber(stages.length)}`;
   byId('stage-title').textContent = name;
   byId('difficulty').textContent = difficulty;
@@ -254,6 +323,7 @@ function startStage(index) {
   byId('board-scroll').scrollLeft = 0;
   renderBoard();
   renderSidebar();
+  startTimer();
 }
 
 function renderBoard() {
@@ -299,9 +369,7 @@ function renderResultAction() {
 }
 
 function finishRound() {
-  clearInterval(clock);
-  updateTimer();
-  startedAt = null;
+  stopTimer();
   const won = field.phase === 'won';
   const newClear = won && stageIndex === progress.cleared;
   const finalStage = stageIndex === stages.length - 1;
@@ -311,6 +379,7 @@ function finishRound() {
     saveProgress();
     renderSidebar();
   }
+  saveRound();
   const title = won ? (finalStage ? '全ステージクリア！' : 'ステージクリア！') : '地雷を開いてしまいました';
   const detail = newClear ? `新しい背景「${rewards[stageIndex].name}」を解放しました。`
     : won ? `クリアタイム ${byId('timer').textContent}` : '同じステージにもう一度挑戦できます。';
@@ -328,15 +397,12 @@ function playCell(index, placeFlag) {
   if (placeFlag) {
     field.flag(index);
   } else {
-    const wasReady = field.phase === 'ready';
     field.reveal(index);
-    if (wasReady && field.phase !== 'ready') {
-      startedAt = performance.now();
-      clock = setInterval(updateTimer, 250);
-    }
+    startTimer();
   }
   renderBoard();
   if (field.phase === 'won' || field.phase === 'lost') finishRound();
+  else saveRound();
 }
 
 function focusCell(index) {
@@ -377,9 +443,16 @@ board.addEventListener('keydown', event => {
   const next = index + offsets[event.key];
   if (cellButtons[next]) focusCell(next);
 });
-byId('reveal-mode').addEventListener('click', () => setFlagMode(false));
-byId('flag-mode').addEventListener('click', () => setFlagMode(true));
-byId('restart').addEventListener('click', () => startStage(stageIndex));
+for (const [id, enabled] of [['reveal-mode', false], ['flag-mode', true]]) {
+  byId(id).addEventListener('click', () => {
+    setFlagMode(enabled);
+    if (field.snapshot()) saveRound();
+  });
+}
+byId('restart').addEventListener('click', () => {
+  startStage(stageIndex);
+  saveRound();
+});
 byId('result-action').addEventListener('click', () => {
   const next = field.phase === 'won' && stageIndex + 1 < stages.length ? stageIndex + 1 : stageIndex;
   if (next !== stageIndex) selectLandscape(stageLandscape(next));
@@ -387,12 +460,19 @@ byId('result-action').addEventListener('click', () => {
   focusCell(0);
 });
 
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) suspendRound();
+  else startTimer();
+});
+window.addEventListener('pagehide', suspendRound);
+window.addEventListener('pageshow', startTimer);
+
 activeLandscapeSettings().then(settings => {
   gameSettings = settings;
   starters = starterImages(settings);
   loadProgress();
   loadSeriesRewards();
   renderLandscape();
-  startStage(resumeStage());
+  resumeSeries();
   byId('workspace').inert = false;
 });

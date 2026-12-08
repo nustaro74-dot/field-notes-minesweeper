@@ -13,6 +13,35 @@ class Minefield {
     }));
   }
 
+  snapshot() {
+    if (this.phase !== 'playing' && !(this.phase === 'ready' && this.flags > 0)) return null;
+    return this.cells.map(cell => (cell.mine ? 1 : 0) + (cell.open ? 2 : 0) + (cell.flag ? 4 : 0)).join('');
+  }
+
+  static restore(width, height, mines, snapshot) {
+    if (typeof snapshot !== 'string' || snapshot.length !== width * height || /[^01245]/.test(snapshot)) return null;
+    const field = new Minefield(width, height, mines);
+    let placed = 0;
+    let opened = 0;
+    field.cells.forEach((cell, index) => {
+      const state = Number(snapshot[index]);
+      if (state & 1) {
+        field.addMine(index);
+        placed++;
+      }
+      if (state & 2) {
+        cell.open = true;
+        opened++;
+      }
+      if (state & 4) field.flag(index);
+    });
+    if (placed === 0 && opened === 0 && field.flags > 0) return field;
+    if (placed !== mines || opened === 0 || opened >= field.safeRemaining) return null;
+    field.safeRemaining -= opened;
+    field.phase = 'playing';
+    return field;
+  }
+
   neighbors(index) {
     const row = Math.floor(index / this.width);
     const column = index % this.width;
@@ -34,10 +63,14 @@ class Minefield {
     for (let i = 0; i < this.mines; i++) {
       const pick = i + Math.floor(this.random() * (candidates.length - i));
       [candidates[i], candidates[pick]] = [candidates[pick], candidates[i]];
-      this.cells[candidates[i]].mine = true;
-      for (const neighbor of this.neighbors(candidates[i])) this.cells[neighbor].count++;
+      this.addMine(candidates[i]);
     }
     this.phase = 'playing';
+  }
+
+  addMine(index) {
+    this.cells[index].mine = true;
+    for (const neighbor of this.neighbors(index)) this.cells[neighbor].count++;
   }
 
   flag(index) {
