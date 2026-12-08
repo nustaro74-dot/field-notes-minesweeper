@@ -90,13 +90,15 @@ function imageCard(art, slot) {
   file.setAttribute('aria-label', `${slot}「${art.name}」の画像を差し替え`);
   discard.textContent = original ? '元に戻す' : '追加を取り消す';
   discard.hidden = original && !settings.replacements[art.id];
-  name.addEventListener('change', () => {
-    name.value = landscapeName(name.value) || original?.name || '追加の風景';
-    updateImage(art.id, { name: name.value });
-    file.setAttribute('aria-label', `${slot}「${name.value}」の画像を差し替え`);
+  const displayName = () => landscapeName(name.value) || original?.name || '追加の風景';
+  name.addEventListener('input', () => {
+    const value = displayName();
+    updateImage(art.id, { name: value });
+    file.setAttribute('aria-label', `${slot}「${value}」の画像を差し替え`);
     discard.hidden = original && !settings.replacements[art.id];
     showStatus('表示名を変更しました。');
   });
+  name.addEventListener('blur', () => { name.value = displayName(); });
   file.addEventListener('change', event => readFiles(event, async ([selected]) => {
     const image = await prepareImage(selected);
     updateImage(art.id, { image });
