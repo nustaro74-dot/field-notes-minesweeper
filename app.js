@@ -7,32 +7,22 @@ const stages = [
   { name: '雪の峠', difficulty: '上級', width: 14, height: 14, mines: 46 },
   { name: '星降る尾根', difficulty: '達人', width: 16, height: 16, mines: 66 },
 ];
-const landscapes = [
-  { id: 'morning', name: '朝霧の湖', color: '#5d6e46' },
-  { id: 'coast', name: '潮風の岬', color: '#315d60' },
-  { id: 'forest', name: '白花の森', color: '#344f32' },
-  { id: 'bloom', name: '春霞の谷', color: '#725960' },
-  { id: 'autumn', name: '秋色の入り江', color: '#845336' },
-  { id: 'snow', name: '雪明かりの峠', color: '#4a6274' },
-  { id: 'stars', name: '星を映す湖', color: '#2a405c' },
-  { id: 'aurora', name: 'オーロラの夜', color: '#224d54' },
-];
-const initialLandscapes = 3;
+const { starters, rewards } = landscapeCollections(publishedLandscapeSettings());
+const landscapes = [...starters, ...rewards];
 const saveKey = 'field-notes-progress-v1';
 const byId = id => document.getElementById(id);
 const labelNumber = value => String(value).padStart(2, '0');
-const artUrl = id => `url("assets/${id}.jpg")`;
+const artUrl = id => `url("${landscapeImage(landscapes.find(art => art.id === id))}")`;
 
 function loadProgress() {
   try {
     const saved = JSON.parse(localStorage.getItem(saveKey));
     const cleared = Number.isInteger(saved?.cleared) && saved.cleared >= 0
       ? Math.min(saved.cleared, stages.length) : 0;
-    const unlocked = landscapes.slice(0, initialLandscapes + cleared);
+    const unlocked = [...starters, ...rewards.slice(0, cleared)];
     const landscape = unlocked.find(art => art.id === saved?.landscape)?.id ?? landscapes[0].id;
-    const choices = landscapes.slice(0, initialLandscapes);
-    const starter = choices.find(art => art.id === saved?.starter)
-      ?? choices.find(art => art.id === landscape) ?? choices[0];
+    const starter = starters.find(art => art.id === saved?.starter)
+      ?? starters.find(art => art.id === landscape) ?? starters[0];
     return { cleared, landscape, starter: starter.id };
   } catch {
     return { cleared: 0, landscape: landscapes[0].id, starter: landscapes[0].id };
@@ -70,12 +60,12 @@ function renderLandscape() {
 }
 
 function stageLandscape(index) {
-  return index === 0 ? progress.starter : landscapes[initialLandscapes + index - 1].id;
+  return index === 0 ? progress.starter : rewards[index - 1].id;
 }
 
 function selectLandscape(id) {
   progress.landscape = id;
-  if (landscapes.slice(0, initialLandscapes).some(art => art.id === id)) progress.starter = id;
+  if (starters.some(art => art.id === id)) progress.starter = id;
   saveProgress();
   renderLandscape();
   for (const choice of gallery.children) choice.setAttribute('aria-pressed', choice.dataset.landscape === id);
@@ -116,7 +106,7 @@ function renderSidebar() {
   bar.style.width = `${progress.cleared / stages.length * 100}%`;
   bar.parentElement.setAttribute('aria-valuenow', progress.cleared);
 
-  const count = initialLandscapes + progress.cleared;
+  const count = starters.length + progress.cleared;
   byId('gallery-count').textContent = `${count} / ${landscapes.length}`;
   gallery.replaceChildren(...landscapes.map((art, index) => {
     const button = document.createElement('button');
@@ -124,7 +114,7 @@ function renderSidebar() {
     button.className = 'landscape';
     button.disabled = index >= count;
     button.dataset.landscape = art.id;
-    button.setAttribute('aria-label', button.disabled ? `ステージ ${index - initialLandscapes + 1} クリアで解放` : art.name);
+    button.setAttribute('aria-label', button.disabled ? `ステージ ${index - starters.length + 1} クリアで解放` : art.name);
     button.setAttribute('aria-pressed', art.id === progress.landscape);
     const thumbnail = document.createElement('span');
     thumbnail.className = 'thumbnail';
@@ -136,7 +126,7 @@ function renderSidebar() {
       thumbnail.setAttribute('aria-hidden', 'true');
     }
     const name = document.createElement('span');
-    name.textContent = button.disabled ? `STAGE ${labelNumber(index - initialLandscapes + 1)}` : art.name;
+    name.textContent = button.disabled ? `STAGE ${labelNumber(index - starters.length + 1)}` : art.name;
     button.append(thumbnail, name);
     button.addEventListener('click', () => {
       selectLandscape(art.id);
@@ -174,7 +164,7 @@ function startStage(index) {
   byId('result').hidden = true;
   board.style.setProperty('--columns', width);
   board.style.setProperty('--rows', height);
-  board.style.setProperty('--reward-art', artUrl(landscapes[initialLandscapes + index].id));
+  board.style.setProperty('--reward-art', artUrl(rewards[index].id));
   cellButtons = field.cells.map((_, cellIndex) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -239,7 +229,7 @@ function finishRound() {
     renderSidebar();
   }
   const title = won ? (finalStage ? '全ステージクリア！' : 'ステージクリア！') : '地雷を開いてしまいました';
-  const detail = newClear ? `新しい背景「${landscapes[initialLandscapes + stageIndex].name}」を解放しました。`
+  const detail = newClear ? `新しい背景「${rewards[stageIndex].name}」を解放しました。`
     : won ? `クリアタイム ${byId('timer').textContent}` : '同じステージにもう一度挑戦できます。';
   byId('result-title').textContent = title;
   byId('result-detail').textContent = detail;

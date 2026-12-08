@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#183d31">
+  <title>背景画像の管理 — Field Notes</title>
+  <link rel="stylesheet" href="style.css?v=layered-art">
+  <link rel="stylesheet" href="images.css?v=image-library">
+  <script defer src="landscape-customizations.js"></script>
+  <script defer src="landscapes.js?v=image-library"></script>
+  <script defer src="images.js?v=image-library"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">✳</span> FIELD NOTES</a>
+      <nav aria-label="ページ内ナビゲーション"><a href="index.html">ゲームに戻る</a></nav>
+    </div>
+  </header>
+  <main class="image-manager">
+    <div class="manager-heading">
+      <div><h1>背景画像の管理</h1><p>画像を選んでプレビューを確認し、公開用の設定ファイルを保存できます。</p></div>
+      <div class="manager-actions">
+        <label class="file-button">保存した設定を読み込む<input id="import-settings" type="file" accept=".js"></label>
+        <button id="export-settings" class="save-settings" type="button">設定ファイルをダウンロード</button>
+      </div>
+    </div>
+    <p id="editor-status" class="editor-status" role="status" aria-live="polite"></p>
+    <section class="side-panel image-section" aria-labelledby="initial-title">
+      <div class="image-section-heading">
+        <div><h2 id="initial-title">最初から選べる背景</h2><p>追加した画像も、ゲーム開始時からギャラリーで選べます。</p></div>
+        <label class="file-button add-button">画像を追加<input id="add-images" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple></label>
+      </div>
+      <div id="starter-images" class="image-list"></div>
+    </section>
+    <section class="side-panel image-section" aria-labelledby="rewards-title">
+      <div class="image-section-heading">
+        <div><h2 id="rewards-title">クリア報酬の画像</h2><p>各ステージで、マスを開くと見えてくる風景です。</p></div>
+      </div>
+      <div id="reward-images" class="image-list"></div>
+    </section>
+    <section class="side-panel image-section publish-instructions" aria-labelledby="publish-title">
+      <h2 id="publish-title">公開ゲームに反映する</h2>
+      <ol>
+        <li>「設定ファイルをダウンロード」を押して、<code>landscape-customizations.js</code> を保存します。</li>
+        <li><a href="https://github.com/nustaro74-dot/field-notes-minesweeper/upload/main">GitHub のアップロード画面</a>を開き、<code>main</code> のルートに同じファイル名でアップロードしてコミットします。</li>
+        <li>GitHub Pages の更新が完了したら、ゲームを再読み込みします。</li>
+      </ol>
+    </section>
+  </main>
+  <template id="image-card">
+    <article class="image-card">
+      <img alt="" width="320" height="180">
+      <div class="image-card-body">
+        <p class="image-slot"></p>
+        <label class="image-name-label">表示名<input class="image-name" type="text" maxlength="48" autocomplete="off"></label>
+        <div class="image-card-actions">
+          <label class="file-button">画像を差し替え<input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"></label>
+          <button class="discard-image" type="button"></button>
+        </div>
+      </div>
+    </article>
+  </template>
+</body>
+</html>
