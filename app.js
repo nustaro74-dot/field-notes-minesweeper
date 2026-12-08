@@ -65,7 +65,7 @@ function renderLandscape() {
   const hero = byId('hero-art');
   hero.style.backgroundImage = artUrl(art.id);
   hero.style.backgroundColor = art.color;
-  byId('play-area').style.setProperty('--board-art', artUrl(art.id));
+  board.style.setProperty('--board-art', artUrl(art.id));
   byId('hero-location').textContent = art.name;
 }
 
@@ -173,11 +173,15 @@ function startStage(index) {
   byId('board-size').textContent = `${width} × ${height}`;
   byId('result').hidden = true;
   board.style.setProperty('--columns', width);
+  board.style.setProperty('--rows', height);
+  board.style.setProperty('--reward-art', artUrl(landscapes[initialLandscapes + index].id));
   cellButtons = field.cells.map((_, cellIndex) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'cell';
     button.dataset.index = cellIndex;
+    button.style.setProperty('--column', cellIndex % width);
+    button.style.setProperty('--row', Math.floor(cellIndex / width));
     button.tabIndex = cellIndex === 0 ? 0 : -1;
     return button;
   });
@@ -188,6 +192,7 @@ function startStage(index) {
 }
 
 function renderBoard() {
+  board.dataset.phase = field.phase;
   byId('mine-count').textContent = field.phase === 'won' ? 0 : field.mines - field.flags;
   const lost = field.phase === 'lost';
   const won = field.phase === 'won';

@@ -54,24 +54,61 @@ h2 { margin: 0; }
 .restart { margin-left: auto; background: var(--panel); border: 1px solid #dce4d8; border-radius: 9px; padding: 7px 10px; font-size: 12px; font-weight: 750; white-space: nowrap; }
 .restart:hover { background: #edf3ea; }
 .restart span { font-size: 15px; }
-.play-area { background: linear-gradient(#f3f5ecc2, #f3f5ecc2), var(--board-art, none) center / cover, #f3f5ec; border: 1px solid #e9ecdf; border-radius: 13px; padding: 13px; }
+.play-area { background: #f3f5ec; border: 1px solid #e9ecdf; border-radius: 13px; padding: 13px; }
 .board-scroll { overflow: auto; padding: 4px 4px 9px; }
-.board { display: grid; grid-template-columns: repeat(var(--columns, 8), minmax(26px, 1fr)); gap: 4px; width: min(100%, calc(var(--columns, 8) * 41px)); min-width: calc(var(--columns, 8) * 26px + (var(--columns, 8) - 1) * 4px); margin-inline: auto; }
-.cell { display: grid; place-items: center; padding: 0; aspect-ratio: 1; border: 1px solid #b9cab5; border-bottom: 3px solid #b7c8b0; border-radius: 6px; background: #e3edddcc; color: #294634; font: 800 clamp(.8rem, 2.6vw, 1.15rem)/1 system-ui, sans-serif; }
-.cell.closed:hover, .cell.flag:hover { background: #c7dbc0; }
-.cell:focus-visible { z-index: 1; outline-offset: 1px; }
-.cell.open { border: 1px solid #e3e8dc; background: #fcfcf5cc; }
-.cell.open:not(.n0):hover { background: #eef2e9; }
-.cell.flag { color: #86521c; background: #eae9cb; border-color: #cccba7; }
-.cell.mine, .cell.exploded, .cell.wrong { border: 1px solid #dcab9f; color: #852c21; background: #f2dbd3; }
-.cell.exploded { color: #fff; background: #a23426; }
-.cell.n1 { color: #215796; }
-.cell.n2 { color: #246441; }
-.cell.n3, .cell.n7 { color: #a03633; }
-.cell.n4 { color: #65399d; }
-.cell.n5 { color: #824718; }
-.cell.n6 { color: #1a6771; }
-.cell.n8 { color: #27342f; }
+.board {
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 8), minmax(28px, 1fr));
+  width: min(100%, calc(var(--columns, 8) * 58px));
+  min-width: calc(var(--columns, 8) * 28px);
+  margin-inline: auto;
+  border-radius: 7px;
+  overflow: clip;
+  box-shadow: 0 0 0 1px #19362d70;
+  background: var(--reward-art, none) center / cover #365147;
+}
+.cell {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 0;
+  aspect-ratio: 1;
+  border: 0;
+  outline: 1px solid #f2f5df50;
+  outline-offset: -1px;
+  background: transparent;
+  color: #fff9e6;
+  text-shadow: 0 1px 2px #071712, 0 0 3px #071712;
+  font: 800 clamp(1rem, 3vw, 1.8rem)/1 system-ui, sans-serif;
+}
+/* Every unopened cell clips the same board-sized image to its own coordinates. */
+.board:not([data-phase='won']) .cell:is(.closed, .flag)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-inline-start: calc(var(--column) * -100%);
+  inset-block-start: calc(var(--row) * -100%);
+  width: calc(var(--columns) * 100%);
+  height: calc(var(--rows) * 100%);
+  background: linear-gradient(#f0f2dc22, #f0f2dc22), var(--board-art, none) center / cover #577365;
+}
+.cell:hover { outline-color: #fffbe2; }
+.cell:focus-visible { z-index: 1; outline: 2px solid #ffe09c; outline-offset: -3px; }
+.cell.open { background: #0a211bbb; cursor: default; }
+.cell.open:not(.n0) { cursor: pointer; }
+.cell.open:not(.n0):hover { background: #0a211b99; }
+.cell.flag { color: #fff0a4; }
+.cell.mine, .cell.exploded, .cell.wrong { color: #fff1ed; background: #7c2524e8; }
+.cell.exploded { background: #a23426; }
+.cell.n1 { color: #d1e6ff; }
+.cell.n2 { color: #d0f6ad; }
+.cell.n3, .cell.n7 { color: #ffd3cb; }
+.cell.n4 { color: #e8d9ff; }
+.cell.n5 { color: #ffe1ac; }
+.cell.n6 { color: #b5f3e9; }
+.board[data-phase='won'] .cell { background: transparent; outline-color: #f2f5df22; text-shadow: 0 0 3px #071712, 0 1px 3px #071712; }
 .play-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 7px; }
 .mode { display: inline-flex; gap: 2px; border: 1px solid #e0e7da; border-radius: 9px; padding: 3px; background: #fffcf4; }
 .mode button { background: transparent; border: 0; border-radius: 6px; padding: 5px 9px; font-size: 12px; font-weight: 750; }
