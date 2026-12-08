@@ -28,32 +28,46 @@ function landscapeName(value) {
   return typeof value === 'string' ? value.trim().slice(0, 48) : '';
 }
 
-function readLandscapeSettings(source) {
-  const replacements = {};
-  const additions = [];
-  if (source?.version === 1) {
-    for (const art of [...defaultStarters, ...defaultRewards]) {
-      const entry = source.replacements?.[art.id];
-      const name = landscapeName(entry?.name);
-      const image = validImage(entry?.image) ? entry.image : '';
-      if (name || image) replacements[art.id] = { ...(name && { name }), ...(image && { image }) };
-    }
-    const ids = new Set();
-    for (const entry of Array.isArray(source.additions) ? source.additions : []) {
-      if (!/^extra-[a-f0-9]{16}$/.test(entry?.id) || ids.has(entry.id) || !validImage(entry.image)) continue;
-      ids.add(entry.id);
-      additions.push({ id: entry.id, name: landscapeName(entry.name) || '追加の風景', image: entry.image });
-    }
+function imageOverrides(source, images) {
+  const overrides = {};
+  for (const { id } of images) {
+    const entry = source?.[id];
+    const name = landscapeName(entry?.name);
+    const image = validImage(entry?.image) ? entry.image : '';
+    if (name || image) overrides[id] = { ...(name && { name }), ...(image && { image }) };
   }
-  return { version: 1, replacements, additions };
+  return overrides;
 }
 
-function landscapeCollections(settings) {
-  const customize = art => ({ ...art, ...settings.replacements[art.id] });
-  return {
-    starters: [...defaultStarters.map(customize), ...settings.additions.map(art => ({ color: '#365147', ...art }))],
-    rewards: defaultRewards.map(customize),
-  };
+function readLandscapeSettings(source) {
+  const compatible = source?.version === 1 ? source : undefined;
+  const replacements = imageOverrides(compatible?.replacements, [...defaultStarters, ...defaultRewards]);
+  const additions = [];
+  const ids = new Set();
+  for (const entry of Array.isArray(compatible?.additions) ? compatible.additions : []) {
+    if (typeof entry?.id !== 'string' || !/^extra-[a-f0-9]{16}$/.test(entry.id)
+      || ids.has(entry.id) || !validImage(entry.image)) continue;
+    ids.add(entry.id);
+    additions.push({ id: entry.id, name: landscapeName(entry.name) || '追加の風景', image: entry.image });
+  }
+  const series = {};
+  for (const { id } of [...defaultStarters, ...additions]) {
+    const rewards = imageOverrides(compatible?.series?.[id], defaultRewards);
+    if (Object.keys(rewards).length) series[id] = rewards;
+  }
+  return { version: 1, replacements, additions, series };
+}
+
+function starterImages(settings) {
+  return [
+    ...defaultStarters.map(art => ({ ...art, ...settings.replacements[art.id] })),
+    ...settings.additions.map(art => ({ color: '#365147', ...art })),
+  ];
+}
+
+function seriesRewards(settings, starterId) {
+  const overrides = settings.series[starterId];
+  return defaultRewards.map(art => ({ ...art, ...settings.replacements[art.id], ...overrides?.[art.id] }));
 }
 
 function publishedLandscapeSettings() {

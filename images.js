@@ -3,9 +3,10 @@
 const template = document.getElementById('image-card');
 const statusLine = document.getElementById('editor-status');
 const saveButton = document.getElementById('save-browser-settings');
-const defaultImages = new Map([...defaultStarters, ...defaultRewards].map(art => [art.id, art]));
+const seriesPicker = document.getElementById('series-picker');
 const maxSettingsBytes = 20 * 1024 * 1024;
 let settings;
+let selectedSeries;
 let busy = false;
 let changed = false;
 let revision = 0;
@@ -53,6 +54,7 @@ async function readFiles(event, apply) {
   if (!files.length || busy) return;
   busy = true;
   saveButton.disabled = true;
+  seriesPicker.disabled = true;
   try {
     showStatus('ファイルを読み込んでいます…');
     await apply(files);
@@ -61,47 +63,49 @@ async function readFiles(event, apply) {
   } finally {
     busy = false;
     saveButton.disabled = false;
+    seriesPicker.disabled = false;
   }
 }
 
-function updateImage(id, changes) {
-  const original = defaultImages.get(id);
+function updateImage(id, original, changes, rewardSeries) {
   if (original) {
-    settings.replacements[id] = { ...settings.replacements[id], ...changes };
-    const entry = settings.replacements[id];
+    const overrides = rewardSeries ? (settings.series[rewardSeries] ??= {}) : settings.replacements;
+    const entry = overrides[id] = { ...overrides[id], ...changes };
     if (entry.name === original.name) delete entry.name;
-    if (!entry.name && !entry.image) delete settings.replacements[id];
+    if (!entry.name && !entry.image) delete overrides[id];
   } else {
     Object.assign(settings.additions.find(art => art.id === id), changes);
   }
   markChanged();
 }
 
-function imageCard(art, slot) {
+function imageCard(art, slot, original, rewardSeries) {
   const card = template.content.firstElementChild.cloneNode(true);
-  const original = defaultImages.get(art.id);
   const picture = card.querySelector('img');
   const name = card.querySelector('.image-name');
   const file = card.querySelector('input[type="file"]');
   const discard = card.querySelector('.discard-image');
+  const overrides = () => rewardSeries ? settings.series[rewardSeries] : settings.replacements;
+  const refreshDiscard = () => { discard.hidden = Boolean(original && !overrides()?.[art.id]); };
   picture.src = landscapeImage(art);
   card.querySelector('.image-slot').textContent = slot;
   name.value = art.name;
   file.setAttribute('aria-label', `${slot}「${art.name}」の画像を差し替え`);
-  discard.textContent = original ? '元に戻す' : '追加を取り消す';
-  discard.hidden = original && !settings.replacements[art.id];
+  discard.textContent = original ? '元に戻す' : '追加したシリーズを外す';
+  refreshDiscard();
   const displayName = () => landscapeName(name.value) || original?.name || '追加の風景';
   name.addEventListener('input', () => {
     const value = displayName();
-    updateImage(art.id, { name: value });
+    updateImage(art.id, original, { name: value }, rewardSeries);
+    if (!rewardSeries) seriesPicker.selectedOptions[0].textContent = value;
     file.setAttribute('aria-label', `${slot}「${value}」の画像を差し替え`);
-    discard.hidden = original && !settings.replacements[art.id];
+    refreshDiscard();
     showStatus('表示名を変更しました。');
   });
   name.addEventListener('blur', () => { name.value = displayName(); });
   file.addEventListener('change', event => readFiles(event, async ([selected]) => {
     const image = await prepareImage(selected);
-    updateImage(art.id, { image });
+    updateImage(art.id, original, { image }, rewardSeries);
     picture.src = image;
     discard.hidden = false;
     showStatus(`「${name.value}」の画像を差し替えました。`);
@@ -109,33 +113,56 @@ function imageCard(art, slot) {
   discard.addEventListener('click', () => {
     if (busy) return;
     if (original) {
-      delete settings.replacements[art.id];
+      delete overrides()[art.id];
       picture.src = landscapeImage(original);
       name.value = original.name;
+      if (!rewardSeries) seriesPicker.selectedOptions[0].textContent = original.name;
       file.setAttribute('aria-label', `${slot}「${original.name}」の画像を差し替え`);
       discard.hidden = true;
       file.focus();
     } else {
       settings.additions = settings.additions.filter(item => item.id !== art.id);
-      card.remove();
-      document.getElementById('add-images').focus();
+      delete settings.series[art.id];
+      renderImages();
+      seriesPicker.focus();
     }
     markChanged();
-    showStatus(original ? '元の画像と表示名に戻しました。' : '追加した画像を一覧から外しました。');
+    showStatus(original ? '元の画像と表示名に戻しました。' : '追加したシリーズを一覧から外しました。');
   });
   return card;
 }
 
-function renderImages() {
-  const { starters, rewards } = landscapeCollections(settings);
-  document.getElementById('starter-images').replaceChildren(...starters.map((art, index) =>
-    imageCard(art, index < defaultStarters.length ? `初期背景 ${index + 1}` : '追加した背景')));
-  document.getElementById('reward-images').replaceChildren(...rewards.map((art, index) => {
+function renderSeries(starter) {
+  const sharedRewards = seriesRewards(settings);
+  const rewards = seriesRewards(settings, starter.id);
+  const firstImage = imageCard(starter, '最初の画像', defaultStarters.find(art => art.id === starter.id));
+  const cards = [firstImage, ...rewards.map((art, index) =>
+    imageCard(art, `ステージ ${index + 1} の報酬`, sharedRewards[index], starter.id))];
+  document.getElementById('series-images').replaceChildren(...cards.map(card => {
     const step = document.createElement('li');
-    step.append(imageCard(art, `ステージ ${index + 1} の報酬`));
+    step.append(card);
     return step;
   }));
 }
+
+function renderImages() {
+  const starters = starterImages(settings);
+  const active = starters.find(art => art.id === selectedSeries) ?? starters[0];
+  selectedSeries = active.id;
+  seriesPicker.replaceChildren(...starters.map(art => {
+    const option = document.createElement('option');
+    option.value = art.id;
+    option.textContent = art.name;
+    return option;
+  }));
+  seriesPicker.value = selectedSeries;
+  renderSeries(active);
+}
+
+seriesPicker.addEventListener('change', () => {
+  selectedSeries = seriesPicker.value;
+  renderSeries(starterImages(settings).find(art => art.id === selectedSeries));
+});
 
 saveButton.addEventListener('click', async () => {
   if (busy) return;
@@ -162,10 +189,10 @@ document.getElementById('add-images').addEventListener('change', event => readFi
     additions.push({ id: createImageId(), name, image: await prepareImage(file) });
   }
   settings.additions.push(...additions);
+  selectedSeries = additions[0].id;
   markChanged();
-  const list = document.getElementById('starter-images');
-  list.append(...additions.map(art => imageCard(art, '追加した背景')));
-  showStatus(`${additions.length}枚の背景を追加しました。`);
+  renderImages();
+  showStatus(`${additions.length}件のシリーズを追加しました。`);
 }));
 
 document.getElementById('import-settings').addEventListener('change', event => readFiles(event, async ([file]) => {
@@ -190,7 +217,7 @@ document.getElementById('import-settings').addEventListener('change', event => r
 
 document.getElementById('export-settings').addEventListener('click', () => {
   if (busy) return;
-  const contents = `${customizationDeclaration}${JSON.stringify(settings, null, 2)};\n`;
+  const contents = `${customizationDeclaration}${JSON.stringify(readLandscapeSettings(settings), null, 2)};\n`;
   const blob = new Blob([contents], { type: 'text/javascript;charset=utf-8' });
   if (blob.size > maxSettingsBytes) {
     showStatus('設定ファイルが20 MBを超えました。追加した画像の枚数を減らしてから保存してください。', true);

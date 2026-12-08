@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#183d31">
   <title>背景画像の管理 — Field Notes</title>
   <link rel="stylesheet" href="style.css?v=browser-art">
-  <link rel="stylesheet" href="images.css?v=browser-art">
+  <link rel="stylesheet" href="images.css?v=image-series">
   <script defer src="landscape-customizations.js"></script>
-  <script defer src="landscapes.js?v=browser-art"></script>
-  <script defer src="images.js?v=browser-art-2"></script>
+  <script defer src="landscapes.js?v=image-series"></script>
+  <script defer src="images.js?v=image-series"></script>
 </head>
 <body>
   <header class="topbar">
@@ -20,20 +20,18 @@
   </header>
   <main id="image-manager" class="image-manager" inert>
     <div class="manager-heading">
-      <div><h1>背景画像の管理</h1><p>保存した画像は、このブラウザーのゲームに反映されます。</p></div>
+      <div><h1>画像シリーズの管理</h1><p>最初の画像とステージ1〜5の報酬をひとつのシリーズとして保存します。</p></div>
       <button id="save-browser-settings" class="save-settings" type="button">このブラウザーに保存</button>
     </div>
     <p id="editor-status" class="editor-status" role="status" aria-live="polite"></p>
     <section class="side-panel image-section" aria-labelledby="sequence-title">
-      <h2 id="sequence-title">ゲームで表示する画像の順番</h2>
+      <h2 id="sequence-title">シリーズの画像</h2>
       <div class="image-section-heading sequence-start">
-        <div><h3>最初に選ぶ画像</h3><p>ゲーム開始時に、この中から1枚を選べます。</p></div>
-        <label class="file-button add-button">画像を追加<input id="add-images" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple></label>
+        <label class="series-label" for="series-picker">編集するシリーズ<select id="series-picker" class="image-name"></select></label>
+        <label class="file-button add-button">最初の画像を追加<input id="add-images" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple></label>
       </div>
-      <div id="starter-images" class="image-list"></div>
-      <h3 class="sequence-reward-title"><span aria-hidden="true">↓</span> ステージ順に続く画像</h3>
-      <p class="sequence-note">初期画像のどれを選んでも、報酬はステージ1から5の順に続きます。</p>
-      <ol id="reward-images" class="reward-sequence" aria-label="クリア報酬の順番"></ol>
+      <p class="sequence-note">報酬画像を差し替えると、選択中のシリーズにだけ反映されます。</p>
+      <ol id="series-images" class="reward-sequence" aria-label="最初の画像とステージ1〜5の報酬"></ol>
     </section>
     <details class="side-panel image-section publish-instructions">
       <summary>設定ファイルで共有・公開する</summary>
