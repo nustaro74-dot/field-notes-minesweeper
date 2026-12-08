@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="全5ステージを巡り、風景イラストを集めるマインスイーパー。">
+  <meta name="theme-color" content="#183d31">
+  <title>Field Notes — マインスイーパー</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="game.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top" aria-label="Field Notes トップ"><span class="brand-mark" aria-hidden="true">✳</span> FIELD NOTES</a>
+      <nav aria-label="ページ内ナビゲーション"><a href="#game">ゲーム</a><a href="#gallery">背景ギャラリー</a></nav>
+    </div>
+  </header>
+  <div id="top" class="hero">
+    <div id="hero-art" class="hero-art"></div>
+    <div class="hero-inner">
+      <span class="hero-caption"><span></span> THE LANDSCAPE COLLECTION</span>
+      <h1>Minesweeper<span>.</span></h1>
+      <p>マインスイーパーをクリアして、新しい風景を集めよう。</p>
+      <div class="hero-location"><span aria-hidden="true">◇</span> <span id="hero-location">朝霧の湖</span></div>
+    </div>
+  </div>
+  <main class="workspace">
+    <section id="game" class="game-panel" aria-labelledby="stage-title">
+      <div class="game-heading">
+        <div><p id="stage-kicker" class="kicker">STAGE 01 / 05</p><h2 id="stage-title">森の入口</h2></div>
+        <span id="difficulty" class="difficulty">入門</span>
+      </div>
+      <div class="toolbar">
+        <div class="stat"><span class="stat-icon" aria-hidden="true">⚑</span><div><span>残り地雷</span><strong id="mine-count">10</strong></div></div>
+        <div class="stat"><span class="stat-icon" aria-hidden="true">◷</span><div><span>タイム</span><strong id="timer">00:00</strong></div></div>
+        <button id="restart" class="restart" type="button"><span aria-hidden="true">↻</span> リセット</button>
+      </div>
+      <div class="play-area">
+        <div id="board-scroll" class="board-scroll">
+          <div id="board" class="board" role="group" aria-label="マインスイーパーの盤面" aria-describedby="controls-hint"></div>
+        </div>
+        <div class="play-controls">
+          <div class="mode" role="group" aria-label="マスの操作モード">
+            <button type="button" id="reveal-mode" aria-pressed="true"><span aria-hidden="true">◇</span> 開く</button>
+            <button type="button" id="flag-mode" aria-pressed="false"><span aria-hidden="true">⚑</span> 旗を立てる</button>
+          </div>
+          <span id="board-size" class="board-size">8 × 8</span>
+        </div>
+      </div>
+      <p id="controls-hint" class="controls-hint">クリック・タップで開く。右クリックまたは F キーで旗を切り替え。</p>
+      <div id="result" class="result" hidden>
+        <div><strong id="result-title"></strong><p id="result-detail"></p></div>
+        <button type="button" id="result-action"></button>
+      </div>
+      <p id="announcement" class="sr-only" role="status"></p>
+    </section>
+    <aside class="sidebar" aria-label="ステージと背景">
+      <section class="side-panel stages" aria-labelledby="stage-list-title">
+        <div class="side-heading"><h2 id="stage-list-title">ステージ</h2><span id="progress-label">0 / 5 クリア</span></div>
+        <div class="progress-track" role="progressbar" aria-label="クリアしたステージ数" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><span id="progress-bar"></span></div>
+        <ol id="stage-list" class="stage-list"></ol>
+      </section>
+      <section id="gallery" class="side-panel gallery" aria-labelledby="gallery-title">
+        <div class="side-heading"><h2 id="gallery-title">背景ギャラリー</h2><span id="gallery-count">3 / 8</span></div>
+        <p class="gallery-hint">好きな風景を選んでプレイ。</p>
+        <div id="gallery-list" class="gallery-list"></div>
+      </section>
+    </aside>
+  </main>
+  <footer class="footer"><span>FIELD NOTES</span><span>マインスイーパーと、8つの風景。</span></footer>
+</body>
+</html>
