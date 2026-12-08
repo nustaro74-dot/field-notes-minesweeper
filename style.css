@@ -146,6 +146,7 @@ h2 { margin: 0; }
 .landscape:hover:enabled { border-color: #547b58; }
 .landscape:disabled { color: #52675b; }
 .gallery-step { color: var(--muted); font-size: 8px; }
+.gallery-resume { padding: 3px 2px; border-radius: 4px; background: #dcebdc; color: #234733; font-size: 9px; line-height: 1.35; white-space: pre-line; }
 .thumbnail { display: grid; place-items: center; aspect-ratio: 1.45; border-radius: 4px; overflow: hidden; background: #e6ebe1 center / cover; color: #587463; font-size: 17px; }
 .footer { padding: 0 32px 24px; display: flex; gap: 8px 20px; flex-wrap: wrap; justify-content: space-between; color: var(--muted); font-size: 11px; }
 .footer span:first-child { font-weight: 800; letter-spacing: .14em; }

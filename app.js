@@ -108,12 +108,14 @@ function saveRound() {
     sessionRounds.set(activeSeries, text);
   }
   savedRoundText = text;
+  const choice = gallery.querySelector(`[data-landscape="${activeSeries}"]`);
+  if (choice) updateResumeBadge(choice, cells ? stageIndex : null, progress.cleared);
 }
 
-function readRoundSnapshot(text) {
+function readRoundSnapshot(text, cleared) {
   try {
     const round = JSON.parse(text);
-    const stage = Number.isInteger(round?.stage) && round.stage <= progress.cleared ? stages[round.stage] : null;
+    const stage = Number.isInteger(round?.stage) && round.stage <= cleared ? stages[round.stage] : null;
     if (!stage) return null;
     const restored = Minefield.restore(stage.width, stage.height, stage.mines, round.cells);
     return restored ? { ...round, field: restored } : null;
@@ -153,7 +155,7 @@ function nextStageToPlay() {
 
 function resumeSeries() {
   savedRoundText = readRound(activeSeries);
-  const round = readRoundSnapshot(savedRoundText);
+  const round = readRoundSnapshot(savedRoundText, progress.cleared);
   startStage(round?.stage ?? nextStageToPlay(), round);
   return Boolean(round);
 }
@@ -169,6 +171,17 @@ function switchSeries(art) {
   byId('announcement').textContent = `「${art.name}」のステージ ${stageIndex + 1} を${resumed ? '再開' : '開始'}しました。`;
   byId('game').scrollIntoView({ block: 'start' });
   focusCell(0);
+}
+
+function updateResumeBadge(button, stage, cleared) {
+  const badge = button.querySelector('.gallery-resume');
+  const hasRound = Number.isInteger(stage);
+  const text = hasRound ? `続きから再開\nステージ ${stage + 1}` : '';
+  if (badge.textContent === text && badge.hidden === !hasRound) return;
+  badge.textContent = text;
+  badge.hidden = !hasRound;
+  const clearCount = `${cleared} / ${stages.length} クリア`;
+  button.setAttribute('aria-description', hasRound ? `${clearCount}。ステージ ${stage + 1} の続きから再開` : clearCount);
 }
 
 function renderSidebar() {
@@ -237,10 +250,16 @@ function renderSidebar() {
         step.textContent = `${cleared} / ${stages.length} クリア`;
         button.setAttribute('aria-description', step.textContent);
         if (art.id === activeSeries) button.setAttribute('aria-current', 'true');
+        const badge = document.createElement('span');
+        badge.className = 'gallery-resume';
+        badge.hidden = true;
+        button.append(step, badge);
+        const round = readRoundSnapshot(readRound(art.id), cleared);
+        updateResumeBadge(button, round?.stage, cleared);
       } else {
         step.textContent = `STAGE ${labelNumber(index - starters.length + 1)}`;
+        button.append(step);
       }
-      button.append(step);
     }
     button.addEventListener('click', () => {
       if (isStarter && (art.id !== activeSeries || (!field.snapshot() && stageIndex !== nextStageToPlay()))) {
