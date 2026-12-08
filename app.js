@@ -11,26 +11,54 @@ let starters;
 let rewards;
 let landscapes;
 let gameSettings;
-const saveKey = 'field-notes-progress-v1';
+const legacyProgressKey = 'field-notes-progress-v1';
+const activeSeriesKey = 'field-notes-active-series-v2';
+const seriesProgressKey = id => `field-notes-series-progress-v2:${id}`;
+const seriesProgress = new Map();
 const byId = id => document.getElementById(id);
 const labelNumber = value => String(value).padStart(2, '0');
 const artUrl = id => `url("${landscapeImage(landscapes.find(art => art.id === id))}")`;
 
-function loadProgress() {
+function readProgressValue(key) {
   try {
-    const saved = JSON.parse(localStorage.getItem(saveKey));
-    const cleared = Number.isInteger(saved?.cleared) && saved.cleared >= 0
-      ? Math.min(saved.cleared, stages.length) : 0;
-    const starter = starters.find(art => art.id === saved?.starter)
-      ?? starters.find(art => art.id === saved?.landscape) ?? starters[0];
-    const unlocked = [...starters, ...defaultRewards.slice(0, cleared)];
-    const landscape = unlocked.find(art => art.id === saved?.landscape)?.id ?? starter.id;
-    return { cleared, landscape, starter: starter.id };
+    return JSON.parse(localStorage.getItem(key));
   } catch {
-    return { cleared: 0, landscape: starters[0].id, starter: starters[0].id };
+    return null;
   }
 }
 
+function normalizeProgress(saved, id) {
+  const cleared = Number.isInteger(saved?.cleared) && saved.cleared >= 0
+    ? Math.min(saved.cleared, stages.length) : 0;
+  const unlocked = defaultRewards.slice(0, cleared);
+  const landscape = unlocked.find(art => art.id === saved?.landscape)?.id ?? id;
+  return { cleared, landscape };
+}
+
+function progressForSeries(id) {
+  const saved = readProgressValue(seriesProgressKey(id));
+  const cached = seriesProgress.get(id);
+  if (!saved && cached) return cached;
+  const record = normalizeProgress(saved, id);
+  if (cached && cached.cleared > record.cleared) return cached;
+  seriesProgress.set(id, record);
+  return record;
+}
+
+function loadProgress() {
+  const savedSeries = readProgressValue(activeSeriesKey);
+  const legacy = savedSeries === null ? readProgressValue(legacyProgressKey) : null;
+  const selected = starters.find(art => art.id === (savedSeries ?? legacy?.starter))
+    ?? starters.find(art => art.id === legacy?.landscape) ?? starters[0];
+  activeSeries = selected.id;
+  if (legacy && !readProgressValue(seriesProgressKey(activeSeries))) {
+    seriesProgress.set(activeSeries, normalizeProgress(legacy, activeSeries));
+  }
+  progress = progressForSeries(activeSeries);
+  saveProgress();
+}
+
+let activeSeries;
 let progress;
 const board = byId('board');
 const stageList = byId('stage-list');
@@ -45,8 +73,12 @@ let elapsed;
 let clock;
 
 function saveProgress() {
+  const key = seriesProgressKey(activeSeries);
+  const stored = normalizeProgress(readProgressValue(key), activeSeries);
+  progress.cleared = Math.max(progress.cleared, stored.cleared);
   try {
-    localStorage.setItem(saveKey, JSON.stringify(progress));
+    localStorage.setItem(key, JSON.stringify(progress));
+    localStorage.setItem(activeSeriesKey, JSON.stringify(activeSeries));
   } catch {
     // Progress is still available for this session if browser storage is unavailable.
   }
@@ -62,28 +94,37 @@ function renderLandscape() {
 }
 
 function stageLandscape(index) {
-  return index === 0 ? progress.starter : rewards[index - 1].id;
+  return index === 0 ? activeSeries : rewards[index - 1].id;
 }
 
 function loadSeriesRewards() {
-  rewards = seriesRewards(gameSettings, progress.starter);
+  rewards = seriesRewards(gameSettings, activeSeries);
   landscapes = [...starters, ...rewards];
 }
 
 function selectLandscape(id) {
-  const changesSeries = progress.starter !== id && starters.some(art => art.id === id);
   progress.landscape = id;
-  if (changesSeries) {
-    progress.starter = id;
-    loadSeriesRewards();
-    board.style.setProperty('--reward-art', artUrl(rewards[stageIndex].id));
-    renderSidebar();
-    renderResultAction();
-    gallery.querySelector(`[data-landscape="${id}"]`)?.focus({ preventScroll: true });
-  }
   saveProgress();
   renderLandscape();
   for (const choice of gallery.querySelectorAll('.landscape')) choice.setAttribute('aria-pressed', choice.dataset.landscape === id);
+}
+
+function resumeStage() {
+  return Math.min(progress.cleared, stages.length - 1);
+}
+
+function switchSeries(art) {
+  const inProgress = field.phase === 'playing' || (field.phase === 'ready' && field.flags > 0);
+  if (inProgress && !window.confirm('プレイ中の盤面を閉じて移動しますか？')) return;
+  activeSeries = art.id;
+  progress = progressForSeries(activeSeries);
+  loadSeriesRewards();
+  saveProgress();
+  renderLandscape();
+  startStage(resumeStage());
+  byId('announcement').textContent = `「${art.name}」のステージ ${stageIndex + 1} を開始しました。`;
+  byId('game').scrollIntoView({ block: 'start' });
+  focusCell(0);
 }
 
 function renderSidebar() {
@@ -121,8 +162,9 @@ function renderSidebar() {
 
   const count = starters.length + progress.cleared;
   byId('gallery-count').textContent = `${count} / ${landscapes.length}`;
-  byId('gallery-rewards-title').textContent = `↓ 「${starters.find(art => art.id === progress.starter).name}」の報酬`;
+  byId('gallery-rewards-title').textContent = `↓ 「${starters.find(art => art.id === activeSeries).name}」の報酬`;
   const choices = landscapes.map((art, index) => {
+    const isStarter = index < starters.length;
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'landscape';
@@ -142,13 +184,24 @@ function renderSidebar() {
     const name = document.createElement('span');
     name.textContent = button.disabled ? `STAGE ${labelNumber(index - starters.length + 1)}` : art.name;
     button.append(thumbnail, name);
-    if (index >= starters.length && !button.disabled) {
+    if (isStarter || !button.disabled) {
       const step = document.createElement('small');
       step.className = 'gallery-step';
-      step.textContent = `STAGE ${labelNumber(index - starters.length + 1)}`;
+      if (isStarter) {
+        const { cleared } = art.id === activeSeries ? progress : progressForSeries(art.id);
+        step.textContent = `${cleared} / ${stages.length} クリア`;
+        button.setAttribute('aria-description', step.textContent);
+        if (art.id === activeSeries) button.setAttribute('aria-current', 'true');
+      } else {
+        step.textContent = `STAGE ${labelNumber(index - starters.length + 1)}`;
+      }
       button.append(step);
     }
     button.addEventListener('click', () => {
+      if (isStarter && (art.id !== activeSeries || stageIndex !== resumeStage())) {
+        switchSeries(art);
+        return;
+      }
       selectLandscape(art.id);
       byId('announcement').textContent = `背景を「${art.name}」に変更しました。`;
     });
@@ -337,9 +390,9 @@ byId('result-action').addEventListener('click', () => {
 activeLandscapeSettings().then(settings => {
   gameSettings = settings;
   starters = starterImages(settings);
-  progress = loadProgress();
+  loadProgress();
   loadSeriesRewards();
   renderLandscape();
-  startStage(Math.min(progress.cleared, stages.length - 1));
+  startStage(resumeStage());
   byId('workspace').inert = false;
 });
