@@ -2,15 +2,22 @@
 
 const template = document.getElementById('image-card');
 const statusLine = document.getElementById('editor-status');
+const saveButton = document.getElementById('save-browser-settings');
 const defaultImages = new Map([...defaultStarters, ...defaultRewards].map(art => [art.id, art]));
 const maxSettingsBytes = 20 * 1024 * 1024;
-let settings = publishedLandscapeSettings();
+let settings;
 let busy = false;
 let changed = false;
+let revision = 0;
 
 function showStatus(message, isError = false) {
   statusLine.textContent = message;
   statusLine.dataset.error = isError;
+}
+
+function markChanged() {
+  changed = true;
+  revision++;
 }
 
 function createImageId() {
@@ -45,6 +52,7 @@ async function readFiles(event, apply) {
   input.value = '';
   if (!files.length || busy) return;
   busy = true;
+  saveButton.disabled = true;
   try {
     showStatus('ファイルを読み込んでいます…');
     await apply(files);
@@ -52,6 +60,7 @@ async function readFiles(event, apply) {
     showStatus(error.message, true);
   } finally {
     busy = false;
+    saveButton.disabled = false;
   }
 }
 
@@ -65,7 +74,7 @@ function updateImage(id, changes) {
   } else {
     Object.assign(settings.additions.find(art => art.id === id), changes);
   }
-  changed = true;
+  markChanged();
 }
 
 function imageCard(art, slot) {
@@ -109,7 +118,7 @@ function imageCard(art, slot) {
       card.remove();
       document.getElementById('add-images').focus();
     }
-    changed = true;
+    markChanged();
     showStatus(original ? '元の画像と表示名に戻しました。' : '追加した画像を一覧から外しました。');
   });
   return card;
@@ -119,9 +128,30 @@ function renderImages() {
   const { starters, rewards } = landscapeCollections(settings);
   document.getElementById('starter-images').replaceChildren(...starters.map((art, index) =>
     imageCard(art, index < defaultStarters.length ? `初期背景 ${index + 1}` : '追加した背景')));
-  document.getElementById('reward-images').replaceChildren(...rewards.map((art, index) =>
-    imageCard(art, `ステージ ${index + 1} の報酬`)));
+  document.getElementById('reward-images').replaceChildren(...rewards.map((art, index) => {
+    const step = document.createElement('li');
+    step.append(imageCard(art, `ステージ ${index + 1} の報酬`));
+    return step;
+  }));
 }
+
+saveButton.addEventListener('click', async () => {
+  if (busy) return;
+  busy = true;
+  saveButton.disabled = true;
+  const savingRevision = revision;
+  try {
+    await saveBrowserLandscapeSettings(settings);
+    changed = savingRevision !== revision;
+    showStatus(changed ? '保存後に編集した変更があります。もう一度保存してください。'
+      : 'このブラウザーに保存しました。ゲームに戻ると反映されます。');
+  } catch {
+    showStatus('ブラウザーに保存できませんでした。空き容量やサイトデータの設定を確認するか、設定ファイルをダウンロードしてください。', true);
+  } finally {
+    busy = false;
+    saveButton.disabled = false;
+  }
+});
 
 document.getElementById('add-images').addEventListener('change', event => readFiles(event, async files => {
   const additions = [];
@@ -130,7 +160,7 @@ document.getElementById('add-images').addEventListener('change', event => readFi
     additions.push({ id: createImageId(), name, image: await prepareImage(file) });
   }
   settings.additions.push(...additions);
-  changed = true;
+  markChanged();
   const list = document.getElementById('starter-images');
   list.append(...additions.map(art => imageCard(art, '追加した背景')));
   showStatus(`${additions.length}枚の背景を追加しました。`);
@@ -151,9 +181,9 @@ document.getElementById('import-settings').addEventListener('change', event => r
     throw new Error(`${customizationFilename} を選んでください。`);
   }
   settings = readLandscapeSettings(imported);
-  changed = false;
+  markChanged();
   renderImages();
-  showStatus('保存した設定を読み込みました。');
+  showStatus('設定を読み込みました。「このブラウザーに保存」でゲームに反映できます。');
 }));
 
 document.getElementById('export-settings').addEventListener('click', () => {
@@ -182,4 +212,8 @@ window.addEventListener('beforeunload', event => {
   event.returnValue = true;
 });
 
-renderImages();
+activeLandscapeSettings().then(activeSettings => {
+  settings = activeSettings;
+  renderImages();
+  document.getElementById('image-manager').inert = false;
+});

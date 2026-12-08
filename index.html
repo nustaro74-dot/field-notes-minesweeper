@@ -6,11 +6,11 @@
   <meta name="description" content="全5ステージを巡り、風景イラストを集めるマインスイーパー。">
   <meta name="theme-color" content="#183d31">
   <title>Field Notes — マインスイーパー</title>
-  <link rel="stylesheet" href="style.css?v=layered-art">
+  <link rel="stylesheet" href="style.css?v=browser-art">
   <script defer src="game.js"></script>
   <script defer src="landscape-customizations.js"></script>
-  <script defer src="landscapes.js?v=image-library"></script>
-  <script defer src="app.js?v=image-library"></script>
+  <script defer src="landscapes.js?v=browser-art"></script>
+  <script defer src="app.js?v=browser-art"></script>
 </head>
 <body>
   <header class="topbar">
@@ -28,7 +28,7 @@
       <div class="hero-location"><span aria-hidden="true">◇</span> <span id="hero-location">朝霧の湖</span></div>
     </div>
   </div>
-  <main class="workspace">
+  <main id="workspace" class="workspace" inert>
     <section id="game" class="game-panel" aria-labelledby="stage-title">
       <div class="game-heading">
         <div><p id="stage-kicker" class="kicker">STAGE 01 / 05</p><h2 id="stage-title">森の入口</h2></div>
@@ -66,8 +66,16 @@
       </section>
       <section id="gallery" class="side-panel gallery" aria-labelledby="gallery-title">
         <div class="side-heading"><h2 id="gallery-title">背景ギャラリー</h2><span id="gallery-count">3 / 8</span></div>
-        <p class="gallery-hint">好きな風景を選んでプレイ。</p>
-        <div id="gallery-list" class="gallery-list"></div>
+        <div id="gallery-list">
+          <section class="gallery-group" aria-labelledby="gallery-start-title">
+            <h3 id="gallery-start-title">最初に選ぶ風景</h3>
+            <div id="gallery-starters" class="gallery-list"></div>
+          </section>
+          <section class="gallery-group" aria-labelledby="gallery-rewards-title">
+            <h3 id="gallery-rewards-title">↓ ステージ順に解放</h3>
+            <div id="gallery-rewards" class="gallery-list"></div>
+          </section>
+        </div>
       </section>
     </aside>
   </main>

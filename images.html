@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#183d31">
   <title>背景画像の管理 — Field Notes</title>
-  <link rel="stylesheet" href="style.css?v=layered-art">
-  <link rel="stylesheet" href="images.css?v=image-library">
+  <link rel="stylesheet" href="style.css?v=browser-art">
+  <link rel="stylesheet" href="images.css?v=browser-art">
   <script defer src="landscape-customizations.js"></script>
-  <script defer src="landscapes.js?v=image-library"></script>
-  <script defer src="images.js?v=image-library"></script>
+  <script defer src="landscapes.js?v=browser-art"></script>
+  <script defer src="images.js?v=browser-art"></script>
 </head>
 <body>
   <header class="topbar">
@@ -18,36 +18,35 @@
       <nav aria-label="ページ内ナビゲーション"><a href="index.html">ゲームに戻る</a></nav>
     </div>
   </header>
-  <main class="image-manager">
+  <main id="image-manager" class="image-manager" inert>
     <div class="manager-heading">
-      <div><h1>背景画像の管理</h1><p>画像を選んでプレビューを確認し、公開用の設定ファイルを保存できます。</p></div>
-      <div class="manager-actions">
-        <label class="file-button">保存した設定を読み込む<input id="import-settings" type="file" accept=".js"></label>
-        <button id="export-settings" class="save-settings" type="button">設定ファイルをダウンロード</button>
-      </div>
+      <div><h1>背景画像の管理</h1><p>保存した画像は、このブラウザーのゲームに反映されます。</p></div>
+      <button id="save-browser-settings" class="save-settings" type="button">このブラウザーに保存</button>
     </div>
     <p id="editor-status" class="editor-status" role="status" aria-live="polite"></p>
-    <section class="side-panel image-section" aria-labelledby="initial-title">
-      <div class="image-section-heading">
-        <div><h2 id="initial-title">最初から選べる背景</h2><p>追加した画像も、ゲーム開始時からギャラリーで選べます。</p></div>
+    <section class="side-panel image-section" aria-labelledby="sequence-title">
+      <h2 id="sequence-title">ゲームで表示する画像の順番</h2>
+      <div class="image-section-heading sequence-start">
+        <div><h3>最初に選ぶ画像</h3><p>ゲーム開始時に、この中から1枚を選べます。</p></div>
         <label class="file-button add-button">画像を追加<input id="add-images" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple></label>
       </div>
       <div id="starter-images" class="image-list"></div>
+      <h3 class="sequence-reward-title"><span aria-hidden="true">↓</span> ステージ順に続く画像</h3>
+      <p class="sequence-note">初期画像のどれを選んでも、報酬はステージ1から5の順に続きます。</p>
+      <ol id="reward-images" class="reward-sequence" aria-label="クリア報酬の順番"></ol>
     </section>
-    <section class="side-panel image-section" aria-labelledby="rewards-title">
-      <div class="image-section-heading">
-        <div><h2 id="rewards-title">クリア報酬の画像</h2><p>各ステージで、マスを開くと見えてくる風景です。</p></div>
+    <details class="side-panel image-section publish-instructions">
+      <summary>設定ファイルで共有・公開する</summary>
+      <div class="manager-actions">
+        <label class="file-button">保存した設定を読み込む<input id="import-settings" type="file" accept=".js"></label>
+        <button id="export-settings" class="export-settings" type="button">設定ファイルをダウンロード</button>
       </div>
-      <div id="reward-images" class="image-list"></div>
-    </section>
-    <section class="side-panel image-section publish-instructions" aria-labelledby="publish-title">
-      <h2 id="publish-title">公開ゲームに反映する</h2>
       <ol>
         <li>「設定ファイルをダウンロード」を押して、<code>landscape-customizations.js</code> を保存します。</li>
         <li><a href="https://github.com/nustaro74-dot/field-notes-minesweeper/upload/main">GitHub のアップロード画面</a>を開き、<code>main</code> のルートに同じファイル名でアップロードしてコミットします。</li>
         <li>GitHub Pages の更新が完了したら、ゲームを再読み込みします。</li>
       </ol>
-    </section>
+    </details>
   </main>
   <template id="image-card">
     <article class="image-card">

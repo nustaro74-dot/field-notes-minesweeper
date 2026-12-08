@@ -138,12 +138,14 @@ h2 { margin: 0; }
 .stage-description strong { line-height: 1.15; font-size: 12px; }
 .stage-description small { color: var(--muted); font-size: 10px; }
 .stage-indicator { margin-left: auto; color: #53665b; font-size: 10px; font-weight: 700; white-space: nowrap; }
-.gallery-hint { margin: 6px 0 11px; color: var(--muted); font-size: 11px; }
+.gallery-group h3 { margin: 10px 0 6px; color: var(--muted); font-size: 11px; }
+.gallery-group + .gallery-group { border-top: 1px solid var(--line); margin-top: 10px; }
 .gallery-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
 .landscape { display: grid; grid-template-rows: auto 1fr; gap: 4px; padding: 3px; min-width: 0; border: 1px solid #e4e8dc; border-radius: 8px; background: #fafbf5; text-align: center; font-size: 10px; font-weight: 750; overflow-wrap: anywhere; }
 .landscape[aria-pressed='true'] { border-color: #547b58; box-shadow: 0 0 0 1px #547b58; background: #edf4e9; }
 .landscape:hover:enabled { border-color: #547b58; }
 .landscape:disabled { color: #52675b; }
+.gallery-step { color: var(--muted); font-size: 8px; }
 .thumbnail { display: grid; place-items: center; aspect-ratio: 1.45; border-radius: 4px; overflow: hidden; background: #e6ebe1 center / cover; color: #587463; font-size: 17px; }
 .footer { padding: 0 32px 24px; display: flex; gap: 8px 20px; flex-wrap: wrap; justify-content: space-between; color: var(--muted); font-size: 11px; }
 .footer span:first-child { font-weight: 800; letter-spacing: .14em; }

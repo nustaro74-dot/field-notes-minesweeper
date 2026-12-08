@@ -7,8 +7,9 @@ const stages = [
   { name: '雪の峠', difficulty: '上級', width: 14, height: 14, mines: 46 },
   { name: '星降る尾根', difficulty: '達人', width: 16, height: 16, mines: 66 },
 ];
-const { starters, rewards } = landscapeCollections(publishedLandscapeSettings());
-const landscapes = [...starters, ...rewards];
+let starters;
+let rewards;
+let landscapes;
 const saveKey = 'field-notes-progress-v1';
 const byId = id => document.getElementById(id);
 const labelNumber = value => String(value).padStart(2, '0');
@@ -29,7 +30,7 @@ function loadProgress() {
   }
 }
 
-const progress = loadProgress();
+let progress;
 const board = byId('board');
 const stageList = byId('stage-list');
 const gallery = byId('gallery-list');
@@ -68,7 +69,7 @@ function selectLandscape(id) {
   if (starters.some(art => art.id === id)) progress.starter = id;
   saveProgress();
   renderLandscape();
-  for (const choice of gallery.children) choice.setAttribute('aria-pressed', choice.dataset.landscape === id);
+  for (const choice of gallery.querySelectorAll('.landscape')) choice.setAttribute('aria-pressed', choice.dataset.landscape === id);
   stageList.querySelector('[data-first-stage]')?.style.setProperty('--stage-art', artUrl(progress.starter));
 }
 
@@ -108,7 +109,7 @@ function renderSidebar() {
 
   const count = starters.length + progress.cleared;
   byId('gallery-count').textContent = `${count} / ${landscapes.length}`;
-  gallery.replaceChildren(...landscapes.map((art, index) => {
+  const choices = landscapes.map((art, index) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'landscape';
@@ -128,12 +129,20 @@ function renderSidebar() {
     const name = document.createElement('span');
     name.textContent = button.disabled ? `STAGE ${labelNumber(index - starters.length + 1)}` : art.name;
     button.append(thumbnail, name);
+    if (index >= starters.length && !button.disabled) {
+      const step = document.createElement('small');
+      step.className = 'gallery-step';
+      step.textContent = `STAGE ${labelNumber(index - starters.length + 1)}`;
+      button.append(step);
+    }
     button.addEventListener('click', () => {
       selectLandscape(art.id);
       byId('announcement').textContent = `背景を「${art.name}」に変更しました。`;
     });
     return button;
-  }));
+  });
+  byId('gallery-starters').replaceChildren(...choices.slice(0, starters.length));
+  byId('gallery-rewards').replaceChildren(...choices.slice(starters.length));
 }
 
 function updateTimer() {
@@ -308,5 +317,11 @@ byId('result-action').addEventListener('click', () => {
   focusCell(0);
 });
 
-renderLandscape();
-startStage(Math.min(progress.cleared, stages.length - 1));
+activeLandscapeSettings().then(settings => {
+  ({ starters, rewards } = landscapeCollections(settings));
+  landscapes = [...starters, ...rewards];
+  progress = loadProgress();
+  renderLandscape();
+  startStage(Math.min(progress.cleared, stages.length - 1));
+  byId('workspace').inert = false;
+});

@@ -59,3 +59,49 @@ function landscapeCollections(settings) {
 function publishedLandscapeSettings() {
   return readLandscapeSettings(typeof customLandscapes === 'undefined' ? undefined : customLandscapes);
 }
+
+function accessBrowserLandscapeSettings(mode, update) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('field-notes-landscapes', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('settings');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const database = open.result;
+      let transaction;
+      let request;
+      try {
+        transaction = database.transaction('settings', mode);
+        request = update(transaction.objectStore('settings'));
+      } catch (error) {
+        database.close();
+        reject(error);
+        return;
+      }
+      transaction.oncomplete = () => {
+        database.close();
+        resolve(request.result);
+      };
+      transaction.onabort = () => {
+        database.close();
+        reject(transaction.error);
+      };
+    };
+  });
+}
+
+async function activeLandscapeSettings() {
+  try {
+    const saved = await accessBrowserLandscapeSettings('readonly', store => store.get('artwork'));
+    if (saved?.version === 1) return readLandscapeSettings(saved);
+  } catch {
+    // The published images still work when browser storage is disabled.
+  }
+  return publishedLandscapeSettings();
+}
+
+function saveBrowserLandscapeSettings(settings) {
+  const snapshot = structuredClone(readLandscapeSettings(settings));
+  const matchesPublished = JSON.stringify(snapshot) === JSON.stringify(publishedLandscapeSettings());
+  return accessBrowserLandscapeSettings('readwrite', store =>
+    matchesPublished ? store.delete('artwork') : store.put(snapshot, 'artwork'));
+}
