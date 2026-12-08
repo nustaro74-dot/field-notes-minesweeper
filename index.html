@@ -37,7 +37,7 @@
         <div class="stat"><span class="stat-icon" aria-hidden="true">◷</span><div><span>タイム</span><strong id="timer">00:00</strong></div></div>
         <button id="restart" class="restart" type="button"><span aria-hidden="true">↻</span> リセット</button>
       </div>
-      <div class="play-area">
+      <div id="play-area" class="play-area">
         <div id="board-scroll" class="board-scroll">
           <div id="board" class="board" role="group" aria-label="マインスイーパーの盤面" aria-describedby="controls-hint"></div>
         </div>
@@ -52,7 +52,7 @@
       <p id="controls-hint" class="controls-hint">クリック・タップで開く。右クリックまたは F キーで旗を切り替え。</p>
       <div id="result" class="result" hidden>
         <div><strong id="result-title"></strong><p id="result-detail"></p></div>
-        <button type="button" id="result-action"></button>
+        <button type="button" id="result-action"><span id="next-stage-art" class="next-stage-art" aria-hidden="true" hidden></span><span id="result-action-label"></span></button>
       </div>
       <p id="announcement" class="sr-only" role="status"></p>
     </section>
